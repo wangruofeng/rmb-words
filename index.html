@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金额大写转换</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #1f2328;
+    --text-muted: #6b7280;
+    --text-faint: #9ca3af;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --radius: 10px;
+  }
+  html.dark {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --text-muted: #9198a1;
+    --text-faint: #6e7681;
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --accent-soft: #1a2332;
+    --danger: #f87171;
+    --danger-soft: #2a1a1c;
+    --success: #3fb950;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff; font-size: 16px; font-weight: 700; line-height: 1;
+  }
+  .logo .sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .spacer { flex: 1; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); cursor: pointer;
+    display: grid; place-items: center; transition: all .15s; flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  header .icon-btn { border: none; background: transparent; }
+  header .icon-btn:hover { background: var(--bg); }
+
+  /* ---------- Main ---------- */
+  main {
+    flex: 1; overflow-y: auto;
+    padding: 24px 20px 60px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+
+  .input-row { display: flex; gap: 8px; }
+  .num-input {
+    flex: 1; height: 44px; padding: 0 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 18px;
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    outline: none; transition: border .15s, box-shadow .15s;
+  }
+  .num-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .num-input::placeholder { color: var(--text-faint); font-size: 14px; font-family: inherit; }
+
+  .result-box {
+    margin-top: 12px; padding: 16px 14px;
+    background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 8px;
+    font-size: 20px; font-weight: 600; color: var(--accent);
+    line-height: 1.6; word-break: break-all;
+    min-height: 28px;
+  }
+  .result-box.placeholder { color: var(--text-faint); font-size: 14px; font-weight: 400; border-color: var(--border); background: var(--bg); }
+  .result-box.error { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); font-size: 14px; font-weight: 400; }
+
+  .btn {
+    height: 44px; padding: 0 18px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 14px; cursor: pointer; transition: all .12s;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+
+  .quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .chip {
+    padding: 4px 10px; border-radius: 14px; font-size: 12px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); cursor: pointer; transition: all .12s;
+  }
+  .chip:hover { color: var(--accent); border-color: var(--accent); }
+
+  .rules { font-size: 13px; color: var(--text-muted); line-height: 2; }
+  .rules b { color: var(--text); font-weight: 600; }
+  .rules code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--text);
+  }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--panel);
+    padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    opacity: 0; pointer-events: none; transition: all .22s;
+    z-index: 200; display: flex; align-items: center; gap: 7px;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast svg { width: 15px; height: 15px; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+  @media (max-width: 768px) {
+    header { padding: 12px 14px; }
+    main { padding: 16px 14px 50px; }
+    .logo .sub { display: none; }
+    .result-box { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">💴</div>
+    <div>
+      金额大写转换
+      <div class="sub">数字 ↔ 人民币大写</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <a class="icon-btn" href="https://github.com/wangruofeng/rmb-words" target="_blank" rel="noopener noreferrer" title="查看 GitHub 源码" aria-label="GitHub 源码仓库">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.498.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.623.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.562C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>
+  </a>
+  <button class="icon-btn" id="themeBtn" title="切换深浅色"></button>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card">
+      <h2>数字 → 大写</h2>
+      <div class="input-row">
+        <input type="text" class="num-input" id="numInput" placeholder="输入金额，如 1234.56（最大支持到千亿亿）" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="toUpperBtn">转换</button>
+      </div>
+      <div class="result-box placeholder" id="upperResult">大写金额显示在这里</div>
+      <div class="input-row" style="margin-top:12px">
+        <button class="btn" id="copyUpperBtn">复制大写</button>
+        <button class="btn" id="clearNumBtn">清空</button>
+      </div>
+      <div class="quick-row" id="quickRow"></div>
+    </div>
+
+    <div class="card">
+      <h2>大写 → 数字</h2>
+      <div class="input-row">
+        <input type="text" class="num-input" id="wordInput" placeholder="输入大写金额，如 壹仟贰佰叁拾肆元伍角陆分" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="btn primary" id="toNumBtn">解析</button>
+      </div>
+      <div class="result-box placeholder" id="numResult">数字金额显示在这里</div>
+      <div class="input-row" style="margin-top:12px">
+        <button class="btn" id="copyNumBtn">复制数字</button>
+        <button class="btn" id="clearWordBtn">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>书写规则</h2>
+      <div class="rules">
+        <div>· 数字用 <code>零壹贰叁肆伍陆柒捌玖</code>，数位用 <code>拾佰仟万亿</code>，单位用 <code>元角分</code>。</div>
+        <div>· 整数部分末尾无角分时，结尾加<b>「整」</b>字：<code>100</code> → 壹佰元<b>整</b>。</div>
+        <div>· 中间连续多个 0 只读一个「零」：<code>1002</code> → 壹仟<b>零</b>贰元整。</div>
+        <div>· 万级、亿级整体为零时跳过：<code>100002000</code> → 壹亿零贰仟元整。</div>
+        <div>· 角位为 0 而分位不为 0 时，元后加「零」：<code>10.05</code> → 壹拾元<b>零</b>伍分。</div>
+        <div>· 中文大写金额前通常加<b>「人民币」</b>三字，复制结果已包含。</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   金额大写转换
+   - 数字 → 人民币大写（元角分 / 零规则 / 万亿分级）
+   - 大写 → 数字 反向解析
+   - 一键复制 + 深浅色主题
+   ========================================================= */
+
+const DIGITS = '零壹贰叁肆伍陆柒捌玖';
+const SMALL_UNITS = ['', '拾', '佰', '仟'];
+const BIG_UNITS = ['', '万', '亿', '万亿', '亿亿'];
+
+/* ---------- 数字 → 大写 ---------- */
+// 4 位以内转大写（节内），keepZero：节首是否需要保留前导零
+function sectionToWords(sec) {
+  let out = '';
+  let zeroPending = false;
+  const s = String(sec).padStart(4, '0');
+  for (let i = 0; i < 4; i++) {
+    const d = +s[i];
+    const unit = SMALL_UNITS[3 - i];
+    if (d === 0) {
+      if (out) zeroPending = true;
+    } else {
+      if (zeroPending) { out += '零'; zeroPending = false; }
+      out += DIGITS[d] + unit;
+    }
+  }
+  return out;
+}
+
+function intToWords(intStr) {
+  // 按 4 位分节：个级 / 万级 / 亿级 / 万亿级 / 亿亿级
+  const sections = [];
+  let s = intStr.replace(/^0+(?=\d)/, '');
+  while (s.length) {
+    sections.unshift(+s.slice(-4));
+    s = s.slice(0, -4);
+  }
+  let out = '';
+  let prevNonZero = false;
+  let gap = false; // 中间是否有整节为零被跳过（如 壹亿 __ 贰仟）
+  for (let i = 0; i < sections.length; i++) {
+    const sec = sections[i];
+    const bigUnit = BIG_UNITS[sections.length - 1 - i];
+    if (sec === 0) { if (prevNonZero) gap = true; continue; }
+    // 当前节 < 1000 或中间隔了零节，前面已有内容，需要补「零」
+    if (prevNonZero && (sec < 1000 || gap)) out += '零';
+    gap = false;
+    out += sectionToWords(sec) + bigUnit;
+    prevNonZero = true;
+  }
+  return out;
+}
+
+function numberToWords(input) {
+  const raw = String(input).trim().replace(/[,，\s¥￥]/g, '');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) {
+    throw new Error('格式不正确：请输入最多两位小数的数字，如 1234.56');
+  }
+  const neg = raw.startsWith('-');
+  const [intPartRaw, fracPart = ''] = (neg ? raw.slice(1) : raw).split('.');
+  if (intPartRaw.length > 17) throw new Error('数字过大：最大支持到千亿亿（17 位整数）');
+
+  const intPart = intPartRaw.replace(/^0+(?=\d)/, '');
+  const jiao = +(fracPart[0] || 0);
+  const fen = +(fracPart[1] || 0);
+
+  let out = neg ? '负' : '';
+  if (+intPart === 0 && jiao === 0 && fen === 0) return '人民币零元整';
+  if (+intPart > 0) out += intToWords(intPart) + '元';
+  if (jiao === 0 && fen === 0) {
+    out += '整';
+  } else {
+    if (jiao > 0) out += DIGITS[jiao] + '角';
+    else if (+intPart > 0 && fen > 0) out += '零'; // 角为 0 分不为 0
+    if (fen > 0) out += DIGITS[fen] + '分';
+  }
+  return '人民币' + out;
+}
+
+/* ---------- 大写 → 数字 ---------- */
+const WORD_DIGIT = { 零: 0, 壹: 1, 贰: 2, 貳: 2, 叁: 3, 參: 3, 肆: 4, 伍: 5, 陆: 6, 陸: 6, 柒: 7, 捌: 8, 玖: 9 };
+const WORD_SMALL_UNIT = { 拾: 10, 佰: 100, 仟: 1000 };
+const WORD_BIG_UNIT = { 万: 1e4, 亿: 1e8, 萬: 1e4, 億: 1e8, '\uE000': 1e12, '\uE001': 1e16 };
+
+function wordsToNumber(input) {
+  let s = String(input).trim().replace(/^人民币/, '').replace(/[圆整正\s]/g, '');
+  if (!s) throw new Error('请输入大写金额');
+  const neg = s.startsWith('负');
+  if (neg) s = s.slice(1);
+
+  // 拆出角分
+  let frac = 0;
+  const fenM = s.match(/([零壹贰叁肆伍陆柒捌玖])分/);
+  if (fenM) frac += WORD_DIGIT[fenM[1]];
+  const jiaoM = s.match(/([零壹贰叁肆伍陆柒捌玖])角/);
+  if (jiaoM) frac += WORD_DIGIT[jiaoM[1]] * 10;
+
+  const intWords = s
+    .replace(/[零壹贰叁肆伍陆柒捌玖]角/g, '')
+    .replace(/[零壹贰叁肆伍陆柒捌玖]分/g, '')
+    .split('元')[0];
+  if (!intWords && !jiaoM && !fenM) throw new Error('未识别到有效的大写金额');
+  if (!intWords) {
+    return (neg ? -1 : 1) * frac / 100;
+  }
+
+  // 大单位分段累加：每遇大单位把当前节结算进 total
+  // 「万亿」「亿亿」先替换为私有区字符，按 1e12 / 1e16 整体处理
+  let total = 0;      // 已结算的大单位部分
+  let section = 0;    // 当前节（4 位内）累计
+  let num = 0;        // 暂存的数字
+  const normalized = intWords
+    .replace(/万亿|萬億/g, '\uE000')
+    .replace(/亿亿|億億/g, '\uE001');
+  for (const ch of normalized) {
+    if (ch in WORD_DIGIT) {
+      num = WORD_DIGIT[ch];
+    } else if (ch in WORD_SMALL_UNIT) {
+      // 「拾」前无数字视为 壹拾
+      section += (num === 0 ? 1 : num) * WORD_SMALL_UNIT[ch];
+      num = 0;
+    } else if (ch in WORD_BIG_UNIT) {
+      section += num;
+      num = 0;
+      total += section * WORD_BIG_UNIT[ch];
+      section = 0;
+    } else {
+      throw new Error(`无法识别的字符：「${ch}」`);
+    }
+  }
+  total += section + num;
+  const value = total + frac / 100;
+  return neg ? -value : value;
+}
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const numInput = $('numInput'), wordInput = $('wordInput');
+const upperResult = $('upperResult'), numResult = $('numResult');
+
+function setResult(el, text, kind) {
+  el.textContent = text;
+  el.classList.toggle('placeholder', kind === 'placeholder');
+  el.classList.toggle('error', kind === 'error');
+}
+
+function convertToUpper() {
+  if (!numInput.value.trim()) {
+    setResult(upperResult, '大写金额显示在这里', 'placeholder');
+    return;
+  }
+  try {
+    setResult(upperResult, numberToWords(numInput.value), 'ok');
+  } catch (e) {
+    setResult(upperResult, e.message, 'error');
+  }
+}
+
+function convertToNum() {
+  if (!wordInput.value.trim()) {
+    setResult(numResult, '数字金额显示在这里', 'placeholder');
+    return;
+  }
+  try {
+    const v = wordsToNumber(wordInput.value);
+    setResult(numResult, v.toLocaleString('zh-CN', { maximumFractionDigits: 2 }), 'ok');
+  } catch (e) {
+    setResult(numResult, e.message, 'error');
+  }
+}
+
+numInput.addEventListener('input', convertToUpper);
+$('toUpperBtn').addEventListener('click', convertToUpper);
+wordInput.addEventListener('input', convertToNum);
+$('toNumBtn').addEventListener('click', convertToNum);
+
+$('copyUpperBtn').addEventListener('click', () => {
+  if (upperResult.classList.contains('placeholder') || upperResult.classList.contains('error')) return;
+  copyText_(upperResult.textContent, '大写金额');
+});
+$('copyNumBtn').addEventListener('click', () => {
+  if (numResult.classList.contains('placeholder') || numResult.classList.contains('error')) return;
+  copyText_(numResult.textContent.replace(/,/g, ''), '数字金额');
+});
+$('clearNumBtn').addEventListener('click', () => { numInput.value = ''; convertToUpper(); numInput.focus(); });
+$('clearWordBtn').addEventListener('click', () => { wordInput.value = ''; convertToNum(); wordInput.focus(); });
+
+/* 快捷示例 */
+const EXAMPLES = ['100', '1234.56', '1002', '10.05', '100002000', '500000000.5', '0.5', '9876543210.09'];
+const quickRow = $('quickRow');
+for (const ex of EXAMPLES) {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.textContent = ex;
+  chip.addEventListener('click', () => {
+    numInput.value = ex;
+    convertToUpper();
+  });
+  quickRow.appendChild(chip);
+}
+
+/* ---------- 复制 / Toast ---------- */
+let toastTimer = null;
+const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+function toast(msg) {
+  const el = $('toast');
+  el.innerHTML = SVG_CHECK; // 静态常量
+  el.appendChild(document.createTextNode(msg));
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+async function copyText_(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast(`已复制${label ? ' ' + label : ''}`);
+}
+
+/* ---------- 主题 ---------- */
+const SVG_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+const SVG_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const LS_THEME = 'rmb-words-theme';
+function applyTheme(theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  $('themeBtn').innerHTML = theme === 'dark' ? SVG_SUN : SVG_MOON;
+}
+function initTheme() {
+  const saved = localStorage.getItem(LS_THEME);
+  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(LS_THEME, next); } catch { /* 忽略 */ }
+});
+
+initTheme();
+</script>
+</body>
+</html>
