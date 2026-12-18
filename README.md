@@ -25,6 +25,6 @@
 
 已通过 GitHub Pages 部署，可直接访问：
 
-🔗 **https://blog.wangruofeng007.com/rmb-words/**
+🔗 **https://wangruofeng.github.io/rmb-words/**
 
 源码仓库：https://github.com/wangruofeng/rmb-words
